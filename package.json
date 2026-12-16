@@ -1,0 +1,15 @@
+{
+  "name": "flatcraft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FlatCraft 2D creative building game",
+  "scripts": {
+    "build": "echo Static web game ready"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
