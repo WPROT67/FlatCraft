@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#79c9ff">
+<title>FlatCraft</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial;background:#83d3ff;color:#17212b;touch-action:none}
+#game{display:block;width:100%;height:100%;image-rendering:pixelated;background:#8bd5ff}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.pill{background:#ffffffdf;border:2px solid #ffffff;border-radius:12px;padding:7px 10px;font-weight:800;box-shadow:0 2px 6px #0002;pointer-events:auto}
+#inventory{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;max-width:96vw;overflow-x:auto;padding:5px;background:#17212bc9;border-radius:13px}
+.slot{width:42px;height:42px;flex:0 0 42px;border:2px solid #ffffff70;border-radius:8px;background:#ffffff20;color:white;font-size:10px;font-weight:700;display:grid;place-items:center}
+.slot.sel{border:3px solid #ffe45e;background:#ffffff45}
+.swatch{width:20px;height:20px;border:1px solid #0005;border-radius:3px}
+#controls{position:fixed;bottom:76px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.pad{display:flex;gap:8px}.ctrl{pointer-events:auto;border:0;border-radius:14px;background:#ffffffd9;padding:14px 18px;font-size:20px;font-weight:900;box-shadow:0 3px 8px #0003;min-width:54px}
+#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#ffffffd9;padding:6px 10px;border-radius:9px;font-size:12px;white-space:nowrap}
+#chat{position:fixed;right:8px;top:58px;width:min(230px,55vw);display:none;background:#ffffffed;border-radius:12px;padding:8px}
+#chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top"><div class="pill">🟩 FlatCraft</div><div style="display:flex;gap:6px"><button class="pill" id="mode">Креатив: ВКЛ</button><button class="pill" id="chatbtn">Чат</button><button class="pill" id="save">Сохранить</button></div></div>
+<div id="hint">Коснись мира: сломать блок · выбери блок снизу: поставить</div>
+<div id="chat"><div id="chatlog">Локальный чат устройства</div><div id="chatrow"><input id="chatinput" placeholder="Сообщение"><button id="send">➤</button></div></div>
+<div id="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="pad"><button class="ctrl" id="jump">⬆</button><button class="ctrl" id="fly">✦</button></div></div>
+<div id="inventory"></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const TILE=32, W=90, H=42;
+const blocks=[
+ ['Трава','#55a630'],['Земля','#8b5a2b'],['Камень','#858b93'],['Доски','#bd8747'],['Дуб','#80502b'],['Листва','#398b42'],['Песок','#e6d18b'],['Стекло','#b7efff'],['Красное стекло','#e85d5d'],['Синее стекло','#4d83e8'],['Шерсть','#f1f1f1'],['Красная шерсть','#e34c4c'],['Синяя шерсть','#467de0'],['Жёлтая шерсть','#f2d13d'],['Цветок','#ec65a5'],['Кирпичи','#a94e3d'],['Бетон','#b9bec5'],['Золото','#f2c230'],['Вода','#3999df'],['Снег','#f5fbff'],['Фиолетовый блок','#9564c9'],['Розовый блок','#f29ac2'],['Тёмный камень','#454b55'],['Плитка','#b2a58c']
+];
+let world=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>y>25? (y===26?0:y<30?1:2):null));
+for(let x=8;x<13;x++)for(let y=21;y<26;y++)world[y][x]=x===8||x===12||y===21?4:5;
+let player={x:160,y:500,vx:0,vy:0},selected=0,flying=false,creative=true,camera=0,dirty=false;
+const inventory=document.getElementById('inventory');
+function drawInv(){inventory.innerHTML='';blocks.forEach((b,i)=>{let e=document.createElement('button');e.className='slot'+(i===selected?' sel':'');e.innerHTML='<span class="swatch" style="background:'+b[1]+'"></span><span>'+b[0]+'</span>';e.onclick=()=>{selected=i;drawInv()};inventory.appendChild(e)})}
+drawInv();
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+addEventListener('resize',resize);resize();
+function ground(){return 26*TILE}
+function render(){
+ const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);
+ let camX=Math.max(0,Math.min(W*TILE-w,player.x-w*.42)),camY=Math.max(0,Math.min(H*TILE-h,player.y-h*.55));
+ let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#72caff');sky.addColorStop(1,'#d7f4ff');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(w*.78,90,35,0,7);ctx.fill();
+ let x0=Math.floor(camX/TILE),x1=Math.ceil((camX+w)/TILE),y0=Math.floor(camY/TILE),y1=Math.ceil((camY+h)/TILE);
+ for(let y=y0;y<Math.min(H,y1);y++)for(let x=x0;x<Math.min(W,x1);x++){let b=world[y][x];if(b===null||b===undefined)continue;let px=x*TILE-camX,py=y*TILE-camY;ctx.fillStyle=blocks[b][1];ctx.fillRect(px,py,TILE,TILE);ctx.strokeStyle='#0002';ctx.strokeRect(px,py,TILE,TILE);if(b===0){ctx.fillStyle='#79d34c';ctx.fillRect(px,py,TILE,6)}if(b===7||b===8||b===9){ctx.fillStyle='#fff7';ctx.fillRect(px+5,py+5,5,20)}}
+ ctx.fillStyle='#ffcf91';ctx.fillRect(player.x-camX+7,player.y-camY+5,18,22);ctx.fillStyle='#3d6fd1';ctx.fillRect(player.x-camX+5,player.y-camY+27,22,18);ctx.fillStyle='#252525';ctx.fillRect(player.x-camX+18,player.y-camY+12,3,3);
+ requestAnimationFrame(render)
+}
+function cellAt(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let camX=Math.max(0,Math.min(W*TILE-innerWidth,player.x-innerWidth*.42)),camY=Math.max(0,Math.min(H*TILE-innerHeight,player.y-innerHeight*.55));return {x:Math.floor((x+camX)/TILE),y:Math.floor((y+camY)/TILE)}}
+canvas.addEventListener('pointerdown',e=>{let c=cellAt(e);if(c.x<0||c.x>=W||c.y<0||c.y>=H)return;if(world[c.y][c.x]!==null){world[c.y][c.x]=null}else if(creative){world[c.y][c.x]=selected}dirty=true});
+function move(){player.x=Math.max(0,Math.min(W*TILE-28,player.x+player.vx));if(!flying){player.vy+=.65;player.y+=player.vy;let gy=ground()-45;if(player.y>gy){player.y=gy;player.vy=0}}else player.y=Math.max(0,Math.min(H*TILE-60,player.y+player.vy));}
+setInterval(move,16);
+function hold(id,v){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();player.vx=v});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>player.vx=0))}
+hold('left',-3);hold('right',3);
+document.getElementById('jump').onpointerdown=()=>{if(flying)player.vy=-4;else if(player.vy===0)player.vy=-11};
+document.getElementById('fly').onclick=()=>{flying=!flying;document.getElementById('fly').textContent=flying?'✦ ON':'✦'};
+document.getElementById('mode').onclick=e=>{creative=!creative;e.target.textContent='Креатив: '+(creative?'ВКЛ':'ВЫКЛ')};
+document.getElementById('save').onclick=()=>{try{localStorage.setItem('flatcraft-world',JSON.stringify({world,player,selected}));document.getElementById('save').textContent='Готово ✓';setTimeout(()=>document.getElementById('save').textContent='Сохранить',1200)}catch(e){alert('Не удалось сохранить мир')}};
+try{let s=JSON.parse(localStorage.getItem('flatcraft-world'));if(s&&s.world){world=s.world;player=s.player||player;selected=s.selected||0;drawInv()}}catch(e){}
+document.getElementById('chatbtn').onclick=()=>{let c=document.getElementById('chat');c.style.display=c.style.display==='block'?'none':'block'};
+function send(){let i=document.getElementById('chatinput');if(i.value.trim()){let d=document.createElement('div');d.textContent='Ты: '+i.value;document.getElementById('chatlog').appendChild(d);i.value=''}}
+document.getElementById('send').onclick=send;document.getElementById('chatinput').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+render();
+})();
+</script>
+</body></html>
