@@ -146,7 +146,7 @@ document.getElementById('backStart').onclick=()=>{roomScreen.style.display='none
 document.getElementById('createRoomButton').onclick=async()=>{
  roomStatus.textContent='Создаём комнату…';
  const {data,error}=await supabaseClient.rpc('create_flatcraft_room');
- if(error){roomStatus.textContent=error.message.includes('ROOM_LIMIT_REACHED')?'Уже заняты все 5 комнат! Попробуй позже.':'Не получилось создать комнату. Проверь SQL-настройку Supabase.';return}
+ if(error){console.error('FlatCraft create_flatcraft_room RPC error:',error);roomStatus.textContent=error.message.includes('ROOM_LIMIT_REACHED')?'Уже заняты все 5 комнат! Попробуй позже.':'Ошибка Supabase: '+(error.message||'без текста')+(error.code?' [код: '+error.code+']':'')+(error.details?' Детали: '+error.details:'')+(error.hint?' Подсказка: '+error.hint:'');return}
  const code=data&&data[0]&&data[0].room_code;
  if(!code){roomStatus.textContent='Сервер не вернул код комнаты.';return}
  roomScreen.style.display='none';document.body.classList.add('playing');await connectRoom(code);
