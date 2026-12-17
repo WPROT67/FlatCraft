@@ -22,7 +22,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,
 .ctrl{pointer-events:auto;border:3px solid #d8c19a;border-radius:5px;background:linear-gradient(#9c774e,#6e4d30);color:#fff;padding:13px 18px;font-size:21px;font-weight:900;text-shadow:2px 2px #382514;box-shadow:0 4px 0 #382514,0 5px 8px #0005;min-width:56px}
 .ctrl:active,.pill:active{transform:translateY(2px);box-shadow:0 2px 0 #382514}
 #hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#493522eF;border:2px solid #c79b62;color:#fff3d7;padding:7px 11px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #281b12;pointer-events:none}
-#skinpanel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(360px,92vw);padding:14px;background:#493522f5;border:4px solid #c79b62;border-radius:6px;box-shadow:0 8px 0 #281b12,0 12px 30px #0008;text-align:center}#skinpanel h3{margin:0 0 12px;color:#ffe7b8;text-shadow:2px 2px #281b12}#skinlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.skinoption{border:3px solid #9b7952;border-radius:4px;background:#6e4d30;color:#fff;padding:9px;font-weight:800}.skinoption.active{border-color:#ffe45e;background:#8d642d}.skinpreview{width:38px;height:52px;margin:0 auto 6px;position:relative;image-rendering:pixelated}.skinpreview:before{content:"";position:absolute;left:9px;top:0;width:20px;height:20px;background:var(--hair);box-shadow:0 9px 0 1px var(--skin)}.skinpreview:after{content:"";position:absolute;left:7px;top:28px;width:24px;height:16px;background:var(--shirt);box-shadow:0 15px 0 -2px var(--pants)}#skinclose{margin-top:10px;width:100%}#chat{position:fixed;right:8px;top:105px;width:min(250px,60vw);display:none;background:#493522f2;border:3px solid #c79b62;border-radius:5px;padding:9px;color:white;box-shadow:0 4px 0 #281b12}
+#skinpanel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(430px,94vw);max-height:84vh;overflow-y:auto;padding:14px;background:#493522f5;border:4px solid #c79b62;border-radius:6px;box-shadow:0 8px 0 #281b12,0 12px 30px #0008;text-align:center}#skinpanel h3{margin:0 0 12px;color:#ffe7b8;text-shadow:2px 2px #281b12}#skinlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.skinoption{border:3px solid #9b7952;border-radius:4px;background:#6e4d30;color:#fff;padding:9px;font-weight:800}.skinoption.active{border-color:#ffe45e;background:#8d642d}.skinpreview{width:38px;height:52px;margin:0 auto 6px;position:relative;image-rendering:pixelated}.skinpreview:before{content:"";position:absolute;left:9px;top:0;width:20px;height:20px;background:var(--hair);box-shadow:0 9px 0 1px var(--skin)}.skinpreview:after{content:"";position:absolute;left:7px;top:28px;width:24px;height:16px;background:var(--shirt);box-shadow:0 15px 0 -2px var(--pants)}.skinpreview i{position:absolute;left:2px;top:29px;width:6px;height:15px;background:var(--shirt);box-shadow:28px 0 0 var(--shirt)}.skinpreview em{position:absolute;left:10px;top:2px;width:18px;height:5px;background:var(--hair);box-shadow:0 5px 0 -2px var(--hair)}.skinoption small{display:block;color:#ffe7b8;font-size:10px;margin-top:3px}#skinclose{margin-top:10px;width:100%}#chat{position:fixed;right:8px;top:105px;width:min(250px,60vw);display:none;background:#493522f2;border:3px solid #c79b62;border-radius:5px;padding:9px;color:white;box-shadow:0 4px 0 #281b12}
 #chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%;border:2px solid #c79b62;background:#fff4dc;padding:6px}
 button{cursor:pointer;font-family:inherit}
 @media(max-width:520px){#top{top:7px;left:7px;right:7px;gap:5px}.pill{padding:7px 8px;font-size:11px}#top>div:first-child{font-size:14px}#hint{top:54px;font-size:10px;max-width:94vw;overflow:hidden}.slot{width:41px;flex-basis:41px}}
@@ -48,13 +48,29 @@ let world=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>y>25? (y===2
 for(let x=8;x<13;x++)for(let y=21;y<26;y++)world[y][x]=x===8||x===12||y===21?4:5;
 let player={x:160,y:500,vx:0,vy:0},selected=0,flying=false,creative=true,camera=0,dirty=false,skinId='steve';
 let onlineChannel=null,roomCode=null,remotePlayers={},clientId=Math.random().toString(36).slice(2,10);
-const skins=[{id:'steve',name:'Стив',skin:'#f2bd86',hair:'#6b3d22',shirt:'#2872bd',pants:'#344f9b'},{id:'alex',name:'Алекс',skin:'#e9b887',hair:'#d47732',shirt:'#5b9b45',pants:'#79502e'},{id:'zombie',name:'Зомби',skin:'#78ad65',hair:'#3e7944',shirt:'#4b8d47',pants:'#3e6843'},{id:'skeleton',name:'Скелет',skin:'#dedbc9',hair:'#eeeadd',shirt:'#b8b5a6',pants:'#77766f'}];
+const skins=[
+{id:'steve',name:'Стив',kind:'Парень',skin:'#f2bd86',hair:'#58351f',shirt:'#2872bd',pants:'#344f9b'},
+{id:'alex',name:'Алекс',kind:'Девушка',skin:'#e9b887',hair:'#d47732',shirt:'#5b9b45',pants:'#79502e'},
+{id:'forest',name:'Лесной рейнджер',kind:'Парень',skin:'#c98c61',hair:'#34251c',shirt:'#47734b',pants:'#59402e'},
+{id:'knight',name:'Рыцарь',kind:'Парень',skin:'#e5bd98',hair:'#392d28',shirt:'#9da8b8',pants:'#39485f'},
+{id:'ninja',name:'Ниндзя',kind:'Парень',skin:'#d6a17a',hair:'#211c27',shirt:'#343044',pants:'#171923'},
+{id:'astronaut',name:'Космонавт',kind:'Парень',skin:'#e6bd9c',hair:'#493326',shirt:'#e8edf4',pants:'#aebdce'},
+{id:'gamer',name:'Геймер',kind:'Парень',skin:'#f0c49b',hair:'#30233b',shirt:'#8b42b5',pants:'#292d49'},
+{id:'builder',name:'Строитель',kind:'Парень',skin:'#bd8055',hair:'#49301e',shirt:'#e4a52e',pants:'#43556a'},
+{id:'flower',name:'Цветочная',kind:'Девушка',skin:'#f4c6a5',hair:'#6d382b',shirt:'#e58cae',pants:'#754c91'},
+{id:'neon',name:'Неон',kind:'Девушка',skin:'#d99a76',hair:'#38204f',shirt:'#24b9bd',pants:'#3c397b'},
+{id:'sport',name:'Спортсменка',kind:'Девушка',skin:'#e9b887',hair:'#4b2c20',shirt:'#ed5b52',pants:'#344b72'},
+{id:'winter',name:'Зимняя',kind:'Девушка',skin:'#f1c9aa',hair:'#b66d39',shirt:'#6e9fd4',pants:'#e7edf5'},
+{id:'princess',name:'Принцесса',kind:'Девушка',skin:'#f3c6a2',hair:'#8a4c31',shirt:'#b85da8',pants:'#633d85'},
+{id:'zombie',name:'Зомби',kind:'Монстр',skin:'#78ad65',hair:'#3e7944',shirt:'#4b8d47',pants:'#3e6843'},
+{id:'skeleton',name:'Скелет',kind:'Монстр',skin:'#dedbc9',hair:'#eeeadd',shirt:'#b8b5a6',pants:'#77766f'}
+];
 const skinById=()=>skins.find(v=>v.id===skinId)||skins[0];
 const inventory=document.getElementById('inventory');
 function drawInv(){inventory.innerHTML='';blocks.forEach((b,i)=>{let e=document.createElement('button');e.className='slot'+(i===selected?' sel':'');e.innerHTML='<span class="swatch" style="background:'+b[1]+'"></span><span>'+b[0]+'</span>';e.onclick=()=>{selected=i;drawInv()};inventory.appendChild(e)})}
 drawInv();
 const skinpanel=document.getElementById('skinpanel'),skinlist=document.getElementById('skinlist');
-function drawSkins(){skinlist.innerHTML='';skins.forEach(sk=>{const b=document.createElement('button');b.className='skinoption'+(skinId===sk.id?' active':'');b.innerHTML='<div class="skinpreview" style="--skin:'+sk.skin+';--hair:'+sk.hair+';--shirt:'+sk.shirt+';--pants:'+sk.pants+'"></div>'+sk.name+(skinId===sk.id?' ✓':'');b.onclick=()=>{skinId=sk.id;drawSkins()};skinlist.appendChild(b)})}
+function drawSkins(){skinlist.innerHTML='';skins.forEach(sk=>{const b=document.createElement('button');b.className='skinoption'+(skinId===sk.id?' active':'');b.innerHTML='<div class="skinpreview" style="--skin:'+sk.skin+';--hair:'+sk.hair+';--shirt:'+sk.shirt+';--pants:'+sk.pants+'"><i></i><em></em></div>'+sk.name+(skinId===sk.id?' ✓':'')+'<small>'+sk.kind+'</small>';b.onclick=()=>{skinId=sk.id;drawSkins()};skinlist.appendChild(b)})}
 drawSkins();document.getElementById('skinbtn').onclick=()=>{drawSkins();skinpanel.style.display='block'};document.getElementById('skinclose').onclick=()=>skinpanel.style.display='none';
 function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 addEventListener('resize',resize);resize();
@@ -75,8 +91,8 @@ function render(){
  const sk=skinById();
  ctx.fillStyle=sk.hair;ctx.fillRect(player.x-camX+6,player.y-camY+2,20,7);
  ctx.fillStyle=sk.skin;ctx.fillRect(player.x-camX+7,player.y-camY+7,18,19);
- ctx.fillStyle=sk.shirt;ctx.fillRect(player.x-camX+5,player.y-camY+26,22,17);
- ctx.fillStyle=sk.pants;ctx.fillRect(player.x-camX+5,player.y-camY+40,9,7);ctx.fillRect(player.x-camX+19,player.y-camY+40,9,7);
+ ctx.fillStyle=sk.shirt;ctx.fillRect(player.x-camX+5,player.y-camY+26,22,15);ctx.fillRect(player.x-camX+1,player.y-camY+27,5,14);ctx.fillRect(player.x-camX+26,player.y-camY+27,5,14);
+ ctx.fillStyle=sk.pants;ctx.fillRect(player.x-camX+6,player.y-camY+40,8,9);ctx.fillRect(player.x-camX+18,player.y-camY+40,8,9);ctx.fillStyle='#292a32';ctx.fillRect(player.x-camX+5,player.y-camY+47,10,3);ctx.fillRect(player.x-camX+18,player.y-camY+47,10,3);
  ctx.fillStyle='#252525';ctx.fillRect(player.x-camX+18,player.y-camY+13,3,3);ctx.fillStyle='#fff';ctx.fillRect(player.x-camX+18,player.y-camY+12,1,1);
  requestAnimationFrame(render)
 }
