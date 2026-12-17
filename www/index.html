@@ -26,10 +26,25 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,
 #chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%;border:2px solid #c79b62;background:#fff4dc;padding:6px}
 button{cursor:pointer;font-family:inherit}
 @media(max-width:520px){#top{top:7px;left:7px;right:7px;gap:5px}.pill{padding:7px 8px;font-size:11px}#top>div:first-child{font-size:14px}#hint{top:54px;font-size:10px;max-width:94vw;overflow:hidden}.slot{width:41px;flex-basis:41px}}
+#game{display:none}
+#startScreen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:26px;background:linear-gradient(#6bc8ff 0%,#b8ecff 56%,#79bd5b 56%,#579b3d 100%)}
+.logoTitle{font-size:clamp(42px,12vw,76px);font-weight:1000;letter-spacing:2px;color:#fff;text-shadow:4px 5px 0 #376d2b,7px 8px 0 #284e27;text-align:center}
+.menuCard{background:#493522ed;border:4px solid #d5b17c;border-radius:9px;padding:18px;width:min(390px,90vw);box-shadow:0 8px 0 #281b12;text-align:center}
+.bigButton{width:100%;padding:15px 18px;font-size:22px;background:linear-gradient(#86d44d,#4e9b32);border:4px solid #d5f3a4;border-radius:7px;color:white;font-weight:1000;text-shadow:2px 2px #315c24;box-shadow:0 5px 0 #315c24}
+.roomList{display:grid;gap:8px;max-height:40vh;overflow:auto;margin:12px 0}
+.roomEntry{width:100%;padding:10px;background:#725235;border:2px solid #c79b62;border-radius:5px;color:#fff;text-align:left;font-weight:800}
+.roomEntry small{display:block;color:#ffe7b8;font-weight:500}
+.menuNote{font-size:12px;color:#ffe7b8;margin:8px 0}
+body.playing #game{display:block}
+body.playing #top,body.playing #hint,body.playing #controls,body.playing #inventory{display:flex}
+body.playing #startScreen,body.playing #roomScreen{display:none!important}
+@media(max-width:520px){.menuCard{padding:14px}.bigButton{font-size:19px}}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="startScreen"><div class="logoTitle">🟩 FlatCraft</div><div class="menuCard"><button class="bigButton" id="playButton">ИГРАТЬ</button></div></div>
+<div id="roomScreen" style="display:none;position:fixed;inset:0;z-index:19;align-items:center;justify-content:center;background:linear-gradient(#6bc8ff,#c8f0ff 58%,#82c86b 58%,#579b3d);padding:14px"><div class="menuCard"><h2 style="margin:0;color:#ffe7b8">🌐 Выбор комнаты</h2><p class="menuNote" id="roomStatus">Загружаем список комнат…</p><div id="roomList" class="roomList"></div><button class="bigButton" id="createRoomButton" style="font-size:18px">＋ СОЗДАТЬ КОМНАТУ</button><button class="pill" id="refreshRooms" style="margin-top:12px">Обновить список</button><p class="menuNote">На сервере может быть не больше 5 комнат.</p><button class="pill" id="backStart">Назад</button></div></div>
 <div id="top"><div class="pill">🟩 FlatCraft</div><div style="display:flex;gap:6px"><button class="pill" id="mode">Креатив: ВКЛ</button><button class="pill" id="skinbtn">Скины</button><button class="pill" id="onlinebtn">Онлайн</button><button class="pill" id="chatbtn">Чат</button><button class="pill" id="save">Сохранить</button></div></div>
 <div id="hint">Коснись мира: сломать блок · выбери блок снизу: поставить</div>
 <div id="onlinepanel" style="display:none;position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,92vw);padding:14px;background:#493522f5;border:4px solid #c79b62;border-radius:6px;text-align:center"><h3>🌐 Онлайн-комната</h3><p id="onlinestatus">Создай комнату или введи её код.</p><input id="roomcode" maxlength="8" placeholder="Код комнаты" style="width:100%;padding:10px;text-transform:uppercase"><div style="display:flex;gap:6px;margin-top:8px"><button class="pill" id="createroom">Создать</button><button class="pill" id="joinroom">Войти</button></div><button class="pill" id="leaveroom">Выйти</button><button class="pill" id="onlineclose">Закрыть</button></div><div id="skinpanel"><h3>Выбери скин</h3><div id="skinlist"></div><button class="pill" id="skinclose">Готово</button></div>
@@ -112,13 +127,35 @@ function addChat(name,message){let d=document.createElement('div');d.textContent
 function send(){let i=document.getElementById('chatinput');if(i.value.trim()){let message=i.value.trim().slice(0,250);addChat('Ты',message);if(onlineChannel)onlineChannel.send({type:'broadcast',event:'chat',payload:{name:'Игрок',message}});i.value=''}}
 
 const onlinePanel=document.getElementById('onlinepanel');
-document.getElementById('onlinebtn').onclick=()=>onlinePanel.style.display='block';
+document.getElementById('onlinebtn').onclick=()=>showRoomBrowser();
 document.getElementById('onlineclose').onclick=()=>onlinePanel.style.display='none';
+const supabaseClient=window.supabase.createClient('https://vkwyguvxuhxoqifdvbyj.supabase.co','sb_publishable_-D2ms3qjnpNXijBWzvI92Q_DHC3efM9');
+const roomScreen=document.getElementById('roomScreen'),roomList=document.getElementById('roomList'),roomStatus=document.getElementById('roomStatus');
+async function refreshRoomList(){
+ roomStatus.textContent='Загружаем комнаты…';roomList.innerHTML='';
+ const {data,error}=await supabaseClient.rpc('list_flatcraft_rooms');
+ if(error){roomStatus.textContent='Нужно один раз настроить список комнат в Supabase. Открой файл supabase/flatcraft_rooms.sql в GitHub.';return}
+ if(!data||!data.length){roomStatus.textContent='Пока нет открытых комнат. Создай первую!';return}
+ roomStatus.textContent='Открытых комнат: '+data.length+' из 5';
+ data.forEach(r=>{const b=document.createElement('button');b.className='roomEntry';b.innerHTML='Комната '+r.room_code+'<small>Нажми, чтобы присоединиться</small>';b.onclick=()=>{roomScreen.style.display='none';document.body.classList.add('playing');connectRoom(r.room_code)};roomList.appendChild(b)});
+}
+async function showRoomBrowser(){document.body.classList.remove('playing');document.getElementById('startScreen').style.display='none';roomScreen.style.display='flex';await refreshRoomList()}
+document.getElementById('playButton').onclick=showRoomBrowser;
+document.getElementById('refreshRooms').onclick=refreshRoomList;
+document.getElementById('backStart').onclick=()=>{roomScreen.style.display='none';document.getElementById('startScreen').style.display='flex'};
+document.getElementById('createRoomButton').onclick=async()=>{
+ roomStatus.textContent='Создаём комнату…';
+ const {data,error}=await supabaseClient.rpc('create_flatcraft_room');
+ if(error){roomStatus.textContent=error.message.includes('ROOM_LIMIT_REACHED')?'Уже заняты все 5 комнат! Попробуй позже.':'Не получилось создать комнату. Проверь SQL-настройку Supabase.';return}
+ const code=data&&data[0]&&data[0].room_code;
+ if(!code){roomStatus.textContent='Сервер не вернул код комнаты.';return}
+ roomScreen.style.display='none';document.body.classList.add('playing');await connectRoom(code);
+};
 function makeRoomCode(){return Math.random().toString(36).slice(2,7).toUpperCase()}
 async function connectRoom(code){
  if(!window.supabase||!window.supabase.createClient){alert('Не удалось загрузить онлайн-модуль. Проверь интернет.');return}
  if(onlineChannel){await onlineChannel.unsubscribe();onlineChannel=null}
- const client=window.supabase.createClient('https://vkwyguvxuhxoqifdvbyj.supabase.co','sb_publishable_-D2ms3qjnpNXijBWzvI92Q_DHC3efM9');
+ const client=supabaseClient;
  roomCode=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
  const status=document.getElementById('onlinestatus');
  status.textContent='Подключаемся к комнате '+roomCode+'…';
