@@ -10,7 +10,7 @@ returns table(room_code text, created_at timestamptz)
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
-  delete from public.flatcraft_rooms where created_at < now() - interval '12 hours';
+  delete from public.flatcraft_rooms as room_row where room_row.created_at < now() - interval '12 hours';
   return query select r.room_code, r.created_at from public.flatcraft_rooms r order by r.created_at desc;
 end;
 $$;
@@ -22,7 +22,7 @@ as $$
 declare new_code text; tries integer := 0;
 begin
   perform pg_advisory_xact_lock(hashtext('flatcraft-room-limit'));
-  delete from public.flatcraft_rooms where created_at < now() - interval '12 hours';
+  delete from public.flatcraft_rooms as room_row where room_row.created_at < now() - interval '12 hours';
   if (select count(*) from public.flatcraft_rooms) >= 5 then raise exception 'ROOM_LIMIT_REACHED'; end if;
   loop
     new_code := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
