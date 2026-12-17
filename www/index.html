@@ -29,12 +29,13 @@ button{cursor:pointer;font-family:inherit}
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="top"><div class="pill">🟩 FlatCraft</div><div style="display:flex;gap:6px"><button class="pill" id="mode">Креатив: ВКЛ</button><button class="pill" id="skinbtn">Скины</button><button class="pill" id="chatbtn">Чат</button><button class="pill" id="save">Сохранить</button></div></div>
+<div id="top"><div class="pill">🟩 FlatCraft</div><div style="display:flex;gap:6px"><button class="pill" id="mode">Креатив: ВКЛ</button><button class="pill" id="skinbtn">Скины</button><button class="pill" id="onlinebtn">Онлайн</button><button class="pill" id="chatbtn">Чат</button><button class="pill" id="save">Сохранить</button></div></div>
 <div id="hint">Коснись мира: сломать блок · выбери блок снизу: поставить</div>
-<div id="skinpanel"><h3>Выбери скин</h3><div id="skinlist"></div><button class="pill" id="skinclose">Готово</button></div>
+<div id="onlinepanel" style="display:none;position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,92vw);padding:14px;background:#493522f5;border:4px solid #c79b62;border-radius:6px;text-align:center"><h3>🌐 Онлайн-комната</h3><p id="onlinestatus">Создай комнату или введи её код.</p><input id="roomcode" maxlength="8" placeholder="Код комнаты" style="width:100%;padding:10px;text-transform:uppercase"><div style="display:flex;gap:6px;margin-top:8px"><button class="pill" id="createroom">Создать</button><button class="pill" id="joinroom">Войти</button></div><button class="pill" id="leaveroom">Выйти</button><button class="pill" id="onlineclose">Закрыть</button></div><div id="skinpanel"><h3>Выбери скин</h3><div id="skinlist"></div><button class="pill" id="skinclose">Готово</button></div>
 <div id="chat"><div id="chatlog">Локальный чат устройства</div><div id="chatrow"><input id="chatinput" placeholder="Сообщение"><button id="send">➤</button></div></div>
 <div id="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="pad"><button class="ctrl" id="jump">⬆</button><button class="ctrl" id="fly">✦</button></div></div>
 <div id="inventory"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -45,6 +46,7 @@ const blocks=[
 let world=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>y>25? (y===26?0:y<30?1:2):null));
 for(let x=8;x<13;x++)for(let y=21;y<26;y++)world[y][x]=x===8||x===12||y===21?4:5;
 let player={x:160,y:500,vx:0,vy:0},selected=0,flying=false,creative=true,camera=0,dirty=false,skinId='steve';
+let onlineChannel=null,roomCode=null,remotePlayers={},clientId=Math.random().toString(36).slice(2,10);
 const skins=[{id:'steve',name:'Стив',skin:'#f2bd86',hair:'#6b3d22',shirt:'#2872bd',pants:'#344f9b'},{id:'alex',name:'Алекс',skin:'#e9b887',hair:'#d47732',shirt:'#5b9b45',pants:'#79502e'},{id:'zombie',name:'Зомби',skin:'#78ad65',hair:'#3e7944',shirt:'#4b8d47',pants:'#3e6843'},{id:'skeleton',name:'Скелет',skin:'#dedbc9',hair:'#eeeadd',shirt:'#b8b5a6',pants:'#77766f'}];
 const skinById=()=>skins.find(v=>v.id===skinId)||skins[0];
 const inventory=document.getElementById('inventory');
@@ -67,6 +69,7 @@ function render(){
  ctx.fillStyle='#ffffffb8';for(let k=0;k<4;k++){let cx=((k*197+80-camX*.12)%(w+150)+w+150)%(w+150)-60,cy=95+(k%2)*65;ctx.fillRect(cx,cy,54,14);ctx.fillRect(cx+12,cy-10,28,12);ctx.fillRect(cx+42,cy+4,18,10)}
  let x0=Math.floor(camX/TILE),x1=Math.ceil((camX+w)/TILE),y0=Math.floor(camY/TILE),y1=Math.ceil((camY+h)/TILE);
  for(let y=y0;y<Math.min(H,y1);y++)for(let x=x0;x<Math.min(W,x1);x++){let b=world[y][x];if(b===null||b===undefined)continue;let px=x*TILE-camX,py=y*TILE-camY;ctx.fillStyle=blocks[b][1];ctx.fillRect(px,py,TILE,TILE);ctx.fillStyle='#ffffff18';ctx.fillRect(px+2,py+2,TILE-4,3);ctx.fillRect(px+2,py+2,3,TILE-4);ctx.fillStyle='#0002';ctx.fillRect(px,py+TILE-3,TILE,3);ctx.fillRect(px+TILE-3,py,3,TILE);ctx.strokeStyle='#0003';ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1);if(b===0){ctx.fillStyle='#79d34c';ctx.fillRect(px,py,TILE,6)}if(b===7||b===8||b===9){ctx.fillStyle='#fff7';ctx.fillRect(px+5,py+5,5,20)}}
+ for(const p of Object.values(remotePlayers)){ctx.fillStyle=p.skin||'#e9b887';ctx.fillRect(p.x-camX+7,p.y-camY+7,18,19);ctx.fillStyle=p.shirt||'#5b9b45';ctx.fillRect(p.x-camX+5,p.y-camY+26,22,17);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText(p.name||'Игрок',p.x-camX-3,p.y-camY-4)}
  // Персонаж: выбранный пиксельный скин
  const sk=skinById();
  ctx.fillStyle=sk.hair;ctx.fillRect(player.x-camX+6,player.y-camY+2,20,7);
@@ -77,7 +80,7 @@ function render(){
  requestAnimationFrame(render)
 }
 function cellAt(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let camX=Math.max(0,Math.min(W*TILE-innerWidth,player.x-innerWidth*.42)),camY=Math.max(0,Math.min(H*TILE-innerHeight,player.y-innerHeight*.55));return {x:Math.floor((x+camX)/TILE),y:Math.floor((y+camY)/TILE)}}
-canvas.addEventListener('pointerdown',e=>{let c=cellAt(e);if(c.x<0||c.x>=W||c.y<0||c.y>=H)return;if(world[c.y][c.x]!==null){world[c.y][c.x]=null}else if(creative){world[c.y][c.x]=selected}dirty=true});
+canvas.addEventListener('pointerdown',e=>{let c=cellAt(e);if(c.x<0||c.x>=W||c.y<0||c.y>=H)return;if(world[c.y][c.x]!==null){world[c.y][c.x]=null}else if(creative){world[c.y][c.x]=selected}dirty=true;if(onlineChannel)onlineChannel.send({type:'broadcast',event:'block',payload:{x:c.x,y:c.y,value:world[c.y][c.x]}})});
 function move(){player.x=Math.max(0,Math.min(W*TILE-28,player.x+player.vx));if(!flying){player.vy+=.65;player.y+=player.vy;let gy=ground()-45;if(player.y>gy){player.y=gy;player.vy=0}}else player.y=Math.max(0,Math.min(H*TILE-60,player.y+player.vy));}
 setInterval(move,16);
 function hold(id,v){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();player.vx=v});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>player.vx=0))}
@@ -88,7 +91,32 @@ document.getElementById('mode').onclick=e=>{creative=!creative;e.target.textCont
 document.getElementById('save').onclick=()=>{try{localStorage.setItem('flatcraft-world',JSON.stringify({world,player,selected,skinId}));document.getElementById('save').textContent='Готово ✓';setTimeout(()=>document.getElementById('save').textContent='Сохранить',1200)}catch(e){alert('Не удалось сохранить мир')}};
 try{let s=JSON.parse(localStorage.getItem('flatcraft-world'));if(s&&s.world){world=s.world;player=s.player||player;selected=s.selected||0;skinId=s.skinId||'steve';drawInv();drawSkins()}}catch(e){}
 document.getElementById('chatbtn').onclick=()=>{let c=document.getElementById('chat');c.style.display=c.style.display==='block'?'none':'block'};
-function send(){let i=document.getElementById('chatinput');if(i.value.trim()){let d=document.createElement('div');d.textContent='Ты: '+i.value;document.getElementById('chatlog').appendChild(d);i.value=''}}
+function addChat(name,message){let d=document.createElement('div');d.textContent=name+': '+message;document.getElementById('chatlog').appendChild(d);document.getElementById('chatlog').scrollTop=99999}
+function send(){let i=document.getElementById('chatinput');if(i.value.trim()){let message=i.value.trim().slice(0,250);addChat('Ты',message);if(onlineChannel)onlineChannel.send({type:'broadcast',event:'chat',payload:{name:'Игрок',message}});i.value=''}}
+
+const onlinePanel=document.getElementById('onlinepanel');
+document.getElementById('onlinebtn').onclick=()=>onlinePanel.style.display='block';
+document.getElementById('onlineclose').onclick=()=>onlinePanel.style.display='none';
+function makeRoomCode(){return Math.random().toString(36).slice(2,7).toUpperCase()}
+async function connectRoom(code){
+ if(!window.supabase||!window.supabase.createClient){alert('Не удалось загрузить онлайн-модуль. Проверь интернет.');return}
+ if(onlineChannel){await onlineChannel.unsubscribe();onlineChannel=null}
+ const client=window.supabase.createClient('https://vkwyguvxuhxoqifdvbyj.supabase.co','sb_publishable_-D2ms3qjnpNXijBWzvI92Q_DHC3efM9');
+ roomCode=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+ const status=document.getElementById('onlinestatus');
+ status.textContent='Подключаемся к комнате '+roomCode+'…';
+ onlineChannel=client.channel('flatcraft-'+roomCode,{config:{broadcast:{self:false},presence:{key:clientId}}});
+ onlineChannel.on('broadcast',{event:'block'},({payload})=>{if(payload&&payload.x>=0&&payload.x<W&&payload.y>=0&&payload.y<H){world[payload.y][payload.x]=payload.value}});
+ onlineChannel.on('broadcast',{event:'chat'},({payload})=>{if(payload)addChat(payload.name||'Игрок',payload.message||'')});
+ onlineChannel.on('broadcast',{event:'player'},({payload})=>{if(payload&&payload.id!==clientId)remotePlayers[payload.id]=payload});
+ onlineChannel.on('presence',{event:'sync'},()=>{const state=onlineChannel.presenceState();remotePlayers={};Object.values(state).flat().forEach(p=>{if(p.id!==clientId)remotePlayers[p.id]=p})});
+ onlineChannel.subscribe(async state=>{if(state==='SUBSCRIBED'){status.textContent='🟢 В комнате '+roomCode+'! Поделись кодом с другом.';document.getElementById('roomcode').value=roomCode;await onlineChannel.track({id:clientId,name:'Игрок',x:player.x,y:player.y,skin:skinById().skin,shirt:skinById().shirt});addChat('Система','Ты подключился к комнате '+roomCode)}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){status.textContent='Ошибка подключения. Проверь настройки Realtime проекта.'}});
+}
+document.getElementById('createroom').onclick=()=>connectRoom(makeRoomCode());
+document.getElementById('joinroom').onclick=()=>{const code=document.getElementById('roomcode').value.trim();if(code.length<4){alert('Введи код комнаты (минимум 4 символа)');return}connectRoom(code)};
+document.getElementById('leaveroom').onclick=async()=>{if(onlineChannel){await onlineChannel.unsubscribe();onlineChannel=null}roomCode=null;remotePlayers={};document.getElementById('onlinestatus').textContent='Ты вышел из комнаты.';addChat('Система','Ты вышел из онлайн-комнаты')};
+setInterval(()=>{if(onlineChannel){const sk=skinById();onlineChannel.send({type:'broadcast',event:'player',payload:{id:clientId,x:player.x,y:player.y,skin:sk.skin,shirt:sk.shirt,name:'Игрок'}})}},250);
+
 document.getElementById('send').onclick=send;document.getElementById('chatinput').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 render();
 })();
