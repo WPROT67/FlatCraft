@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#79c9ff">
 <title>FlatCraft</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#79bce8;color:#fff;touch-action:none}
 #game{display:block;width:100%;height:100%;image-rendering:pixelated;background:#83cfff}
 #top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
@@ -20,7 +21,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,
 .pad{display:flex;gap:8px}
 .ctrl{pointer-events:auto;border:3px solid #d8c19a;border-radius:5px;background:linear-gradient(#9c774e,#6e4d30);color:#fff;padding:13px 18px;font-size:21px;font-weight:900;text-shadow:2px 2px #382514;box-shadow:0 4px 0 #382514,0 5px 8px #0005;min-width:56px}
 .ctrl:active,.pill:active{transform:translateY(2px);box-shadow:0 2px 0 #382514}
-#hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#493522eF;border:2px solid #c79b62;color:#fff3d7;padding:7px 11px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #281b12}
+#hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#493522eF;border:2px solid #c79b62;color:#fff3d7;padding:7px 11px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #281b12;pointer-events:none}
 #skinpanel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(360px,92vw);padding:14px;background:#493522f5;border:4px solid #c79b62;border-radius:6px;box-shadow:0 8px 0 #281b12,0 12px 30px #0008;text-align:center}#skinpanel h3{margin:0 0 12px;color:#ffe7b8;text-shadow:2px 2px #281b12}#skinlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.skinoption{border:3px solid #9b7952;border-radius:4px;background:#6e4d30;color:#fff;padding:9px;font-weight:800}.skinoption.active{border-color:#ffe45e;background:#8d642d}.skinpreview{width:38px;height:52px;margin:0 auto 6px;position:relative;image-rendering:pixelated}.skinpreview:before{content:"";position:absolute;left:9px;top:0;width:20px;height:20px;background:var(--hair);box-shadow:0 9px 0 1px var(--skin)}.skinpreview:after{content:"";position:absolute;left:7px;top:28px;width:24px;height:16px;background:var(--shirt);box-shadow:0 15px 0 -2px var(--pants)}#skinclose{margin-top:10px;width:100%}#chat{position:fixed;right:8px;top:105px;width:min(250px,60vw);display:none;background:#493522f2;border:3px solid #c79b62;border-radius:5px;padding:9px;color:white;box-shadow:0 4px 0 #281b12}
 #chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%;border:2px solid #c79b62;background:#fff4dc;padding:6px}
 button{cursor:pointer;font-family:inherit}
