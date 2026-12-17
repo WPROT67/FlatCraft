@@ -39,7 +39,7 @@ button{cursor:pointer;font-family:inherit}
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const TILE=32, W=90, H=42;
+const TILE=32, W=180, H=60;
 const blocks=[
  ['Трава','#55a630'],['Земля','#8b5a2b'],['Камень','#858b93'],['Доски','#bd8747'],['Дуб','#80502b'],['Листва','#398b42'],['Песок','#e6d18b'],['Стекло','#b7efff'],['Красное стекло','#e85d5d'],['Синее стекло','#4d83e8'],['Шерсть','#f1f1f1'],['Красная шерсть','#e34c4c'],['Синяя шерсть','#467de0'],['Жёлтая шерсть','#f2d13d'],['Цветок','#ec65a5'],['Кирпичи','#a94e3d'],['Бетон','#b9bec5'],['Золото','#f2c230'],['Вода','#3999df'],['Снег','#f5fbff'],['Фиолетовый блок','#9564c9'],['Розовый блок','#f29ac2'],['Тёмный камень','#454b55'],['Плитка','#b2a58c']
 ];
@@ -89,7 +89,7 @@ document.getElementById('jump').onpointerdown=()=>{if(flying)player.vy=-4;else i
 document.getElementById('fly').onclick=()=>{flying=!flying;document.getElementById('fly').textContent=flying?'✦ ON':'✦'};
 document.getElementById('mode').onclick=e=>{creative=!creative;e.target.textContent='Креатив: '+(creative?'ВКЛ':'ВЫКЛ')};
 document.getElementById('save').onclick=()=>{try{localStorage.setItem('flatcraft-world',JSON.stringify({world,player,selected,skinId}));document.getElementById('save').textContent='Готово ✓';setTimeout(()=>document.getElementById('save').textContent='Сохранить',1200)}catch(e){alert('Не удалось сохранить мир')}};
-try{let s=JSON.parse(localStorage.getItem('flatcraft-world'));if(s&&s.world){world=s.world;player=s.player||player;selected=s.selected||0;skinId=s.skinId||'steve';drawInv();drawSkins()}}catch(e){}
+try{let s=JSON.parse(localStorage.getItem('flatcraft-world'));if(s&&Array.isArray(s.world)){const saved=s.world;for(let y=0;y<Math.min(H,saved.length);y++){if(Array.isArray(saved[y]))for(let x=0;x<Math.min(W,saved[y].length);x++)world[y][x]=saved[y][x]}player=s.player||player;selected=s.selected||0;skinId=s.skinId||'steve';drawInv();drawSkins()}}catch(e){}
 document.getElementById('chatbtn').onclick=()=>{let c=document.getElementById('chat');c.style.display=c.style.display==='block'?'none':'block'};
 function addChat(name,message){let d=document.createElement('div');d.textContent=name+': '+message;document.getElementById('chatlog').appendChild(d);document.getElementById('chatlog').scrollTop=99999}
 function send(){let i=document.getElementById('chatinput');if(i.value.trim()){let message=i.value.trim().slice(0,250);addChat('Ты',message);if(onlineChannel)onlineChannel.send({type:'broadcast',event:'chat',payload:{name:'Игрок',message}});i.value=''}}
