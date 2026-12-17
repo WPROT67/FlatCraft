@@ -134,7 +134,7 @@ const roomScreen=document.getElementById('roomScreen'),roomList=document.getElem
 async function refreshRoomList(){
  roomStatus.textContent='Загружаем комнаты…';roomList.innerHTML='';
  const {data,error}=await supabaseClient.rpc('list_flatcraft_rooms');
- if(error){roomStatus.textContent='Нужно один раз настроить список комнат в Supabase. Открой файл supabase/flatcraft_rooms.sql в GitHub.';return}
+ if(error){console.error('FlatCraft list_flatcraft_rooms RPC error:',error);roomStatus.textContent='Ошибка списка комнат: '+(error.message||'без текста')+(error.code?' [код: '+error.code+']':'')+(error.details?' Детали: '+error.details:'')+(error.hint?' Подсказка: '+error.hint:'');return}
  if(!data||!data.length){roomStatus.textContent='Пока нет открытых комнат. Создай первую!';return}
  roomStatus.textContent='Открытых комнат: '+data.length+' из 5';
  data.forEach(r=>{const b=document.createElement('button');b.className='roomEntry';b.innerHTML='Комната '+r.room_code+'<small>Нажми, чтобы присоединиться</small>';b.onclick=()=>{roomScreen.style.display='none';document.body.classList.add('playing');connectRoom(r.room_code)};roomList.appendChild(b)});
