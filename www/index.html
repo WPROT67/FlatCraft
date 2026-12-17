@@ -6,20 +6,25 @@
 <meta name="theme-color" content="#79c9ff">
 <title>FlatCraft</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial;background:#83d3ff;color:#17212b;touch-action:none}
-#game{display:block;width:100%;height:100%;image-rendering:pixelated;background:#8bd5ff}
-#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
-.pill{background:#ffffffdf;border:2px solid #ffffff;border-radius:12px;padding:7px 10px;font-weight:800;box-shadow:0 2px 6px #0002;pointer-events:auto}
-#inventory{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;max-width:96vw;overflow-x:auto;padding:5px;background:#17212bc9;border-radius:13px}
-.slot{width:42px;height:42px;flex:0 0 42px;border:2px solid #ffffff70;border-radius:8px;background:#ffffff20;color:white;font-size:10px;font-weight:700;display:grid;place-items:center}
-.slot.sel{border:3px solid #ffe45e;background:#ffffff45}
-.swatch{width:20px;height:20px;border:1px solid #0005;border-radius:3px}
-#controls{position:fixed;bottom:76px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
-.pad{display:flex;gap:8px}.ctrl{pointer-events:auto;border:0;border-radius:14px;background:#ffffffd9;padding:14px 18px;font-size:20px;font-weight:900;box-shadow:0 3px 8px #0003;min-width:54px}
-#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#ffffffd9;padding:6px 10px;border-radius:9px;font-size:12px;white-space:nowrap}
-#chat{position:fixed;right:8px;top:58px;width:min(230px,55vw);display:none;background:#ffffffed;border-radius:12px;padding:8px}
-#chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%}
-button{cursor:pointer}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#79bce8;color:#fff;touch-action:none}
+#game{display:block;width:100%;height:100%;image-rendering:pixelated;background:#83cfff}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.pill{background:linear-gradient(#70b93f,#4d8e2d);border:3px solid #d5f3a4;border-radius:5px;padding:8px 11px;color:#fff;font-weight:900;text-shadow:2px 2px #315c24;box-shadow:0 3px 0 #315c24,0 5px 9px #0005;pointer-events:auto}
+#top>div:first-child{font-size:18px;letter-spacing:.4px}
+#inventory{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;max-width:97vw;overflow-x:auto;padding:7px;background:#493522eF;border:3px solid #c79b62;border-radius:5px;box-shadow:0 4px 0 #281b12,0 6px 12px #0006}
+.slot{width:45px;height:48px;flex:0 0 45px;border:2px solid #9b7952;border-radius:3px;background:linear-gradient(#806044,#5c422e);color:white;font-size:9px;font-weight:800;display:grid;place-items:center;text-shadow:1px 1px #24170e}
+.slot.sel{border:3px solid #ffe45e;background:linear-gradient(#b78a43,#8d642d);box-shadow:inset 0 0 0 2px #fff4,0 0 7px #ffe45e}
+.swatch{width:22px;height:22px;border:2px solid #ffffff70;border-radius:2px;box-shadow:inset -3px -3px #0002,inset 2px 2px #fff3}
+#controls{position:fixed;bottom:82px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.pad{display:flex;gap:8px}
+.ctrl{pointer-events:auto;border:3px solid #d8c19a;border-radius:5px;background:linear-gradient(#9c774e,#6e4d30);color:#fff;padding:13px 18px;font-size:21px;font-weight:900;text-shadow:2px 2px #382514;box-shadow:0 4px 0 #382514,0 5px 8px #0005;min-width:56px}
+.ctrl:active,.pill:active{transform:translateY(2px);box-shadow:0 2px 0 #382514}
+#hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#493522eF;border:2px solid #c79b62;color:#fff3d7;padding:7px 11px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #281b12}
+#chat{position:fixed;right:8px;top:105px;width:min(250px,60vw);display:none;background:#493522f2;border:3px solid #c79b62;border-radius:5px;padding:9px;color:white;box-shadow:0 4px 0 #281b12}
+#chatlog{height:80px;overflow:auto;font-size:12px}#chatrow{display:flex;gap:4px}#chatrow input{min-width:0;width:100%;border:2px solid #c79b62;background:#fff4dc;padding:6px}
+button{cursor:pointer;font-family:inherit}
+@media(max-width:520px){#top{top:7px;left:7px;right:7px;gap:5px}.pill{padding:7px 8px;font-size:11px}#top>div:first-child{font-size:14px}#hint{top:54px;font-size:10px;max-width:94vw;overflow:hidden}.slot{width:41px;flex-basis:41px}}
 </style>
 </head>
 <body>
@@ -49,10 +54,19 @@ function render(){
  const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);
  let camX=Math.max(0,Math.min(W*TILE-w,player.x-w*.42)),camY=Math.max(0,Math.min(H*TILE-h,player.y-h*.55));
  let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#72caff');sky.addColorStop(1,'#d7f4ff');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(w*.78,90,35,0,7);ctx.fill();
+ ctx.fillStyle='#fff4';ctx.beginPath();ctx.arc(w*.78,90,36,0,7);ctx.fill();
+ // Далёкие пиксельные холмы
+ ctx.fillStyle='#8bcf78';ctx.beginPath();ctx.moveTo(0,h*.62);ctx.lineTo(w*.18,h*.43);ctx.lineTo(w*.34,h*.61);ctx.lineTo(w*.55,h*.39);ctx.lineTo(w*.78,h*.62);ctx.lineTo(w,h*.45);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+ // Мягкие пиксельные облака
+ ctx.fillStyle='#ffffffb8';for(let k=0;k<4;k++){let cx=((k*197+80-camX*.12)%(w+150)+w+150)%(w+150)-60,cy=95+(k%2)*65;ctx.fillRect(cx,cy,54,14);ctx.fillRect(cx+12,cy-10,28,12);ctx.fillRect(cx+42,cy+4,18,10)}
  let x0=Math.floor(camX/TILE),x1=Math.ceil((camX+w)/TILE),y0=Math.floor(camY/TILE),y1=Math.ceil((camY+h)/TILE);
- for(let y=y0;y<Math.min(H,y1);y++)for(let x=x0;x<Math.min(W,x1);x++){let b=world[y][x];if(b===null||b===undefined)continue;let px=x*TILE-camX,py=y*TILE-camY;ctx.fillStyle=blocks[b][1];ctx.fillRect(px,py,TILE,TILE);ctx.strokeStyle='#0002';ctx.strokeRect(px,py,TILE,TILE);if(b===0){ctx.fillStyle='#79d34c';ctx.fillRect(px,py,TILE,6)}if(b===7||b===8||b===9){ctx.fillStyle='#fff7';ctx.fillRect(px+5,py+5,5,20)}}
- ctx.fillStyle='#ffcf91';ctx.fillRect(player.x-camX+7,player.y-camY+5,18,22);ctx.fillStyle='#3d6fd1';ctx.fillRect(player.x-camX+5,player.y-camY+27,22,18);ctx.fillStyle='#252525';ctx.fillRect(player.x-camX+18,player.y-camY+12,3,3);
+ for(let y=y0;y<Math.min(H,y1);y++)for(let x=x0;x<Math.min(W,x1);x++){let b=world[y][x];if(b===null||b===undefined)continue;let px=x*TILE-camX,py=y*TILE-camY;ctx.fillStyle=blocks[b][1];ctx.fillRect(px,py,TILE,TILE);ctx.fillStyle='#ffffff18';ctx.fillRect(px+2,py+2,TILE-4,3);ctx.fillRect(px+2,py+2,3,TILE-4);ctx.fillStyle='#0002';ctx.fillRect(px,py+TILE-3,TILE,3);ctx.fillRect(px+TILE-3,py,3,TILE);ctx.strokeStyle='#0003';ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1);if(b===0){ctx.fillStyle='#79d34c';ctx.fillRect(px,py,TILE,6)}if(b===7||b===8||b===9){ctx.fillStyle='#fff7';ctx.fillRect(px+5,py+5,5,20)}}
+ // Персонаж в классическом пиксельном стиле
+ ctx.fillStyle='#6b3d22';ctx.fillRect(player.x-camX+6,player.y-camY+2,20,7);
+ ctx.fillStyle='#f2bd86';ctx.fillRect(player.x-camX+7,player.y-camY+7,18,19);
+ ctx.fillStyle='#3f72c9';ctx.fillRect(player.x-camX+5,player.y-camY+26,22,17);
+ ctx.fillStyle='#2d4f91';ctx.fillRect(player.x-camX+5,player.y-camY+40,9,7);ctx.fillRect(player.x-camX+19,player.y-camY+40,9,7);
+ ctx.fillStyle='#252525';ctx.fillRect(player.x-camX+18,player.y-camY+13,3,3);ctx.fillStyle='#fff';ctx.fillRect(player.x-camX+18,player.y-camY+12,1,1);
  requestAnimationFrame(render)
 }
 function cellAt(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let camX=Math.max(0,Math.min(W*TILE-innerWidth,player.x-innerWidth*.42)),camY=Math.max(0,Math.min(H*TILE-innerHeight,player.y-innerHeight*.55));return {x:Math.floor((x+camX)/TILE),y:Math.floor((y+camY)/TILE)}}
