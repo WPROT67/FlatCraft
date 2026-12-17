@@ -25,7 +25,7 @@ begin
   delete from public.flatcraft_rooms as room_row where room_row.created_at < now() - interval '12 hours';
   if (select count(*) from public.flatcraft_rooms) >= 5 then raise exception 'ROOM_LIMIT_REACHED'; end if;
   loop
-    new_code := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+    new_code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
     begin
       insert into public.flatcraft_rooms(room_code) values (new_code);
       exit;
