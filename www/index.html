@@ -61,6 +61,7 @@ const blocks=[
 ];
 let world=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>y>25? (y===26?0:y<30?1:2):null));
 for(let x=8;x<13;x++)for(let y=21;y<26;y++)world[y][x]=x===8||x===12||y===21?4:5;
+const baseWorld=world.map(row=>row.slice());
 let player={x:160,y:500,vx:0,vy:0},selected=0,flying=false,creative=true,camera=0,dirty=false,skinId='steve';
 let onlineChannel=null,roomCode=null,remotePlayers={},clientId=Math.random().toString(36).slice(2,10);
 const skins=[
@@ -112,7 +113,7 @@ function render(){
  requestAnimationFrame(render)
 }
 function cellAt(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let camX=Math.max(0,Math.min(W*TILE-innerWidth,player.x-innerWidth*.42)),camY=Math.max(0,Math.min(H*TILE-innerHeight,player.y-innerHeight*.55));return {x:Math.floor((x+camX)/TILE),y:Math.floor((y+camY)/TILE)}}
-canvas.addEventListener('pointerdown',e=>{let c=cellAt(e);if(c.x<0||c.x>=W||c.y<0||c.y>=H)return;if(world[c.y][c.x]!==null){world[c.y][c.x]=null}else if(creative){world[c.y][c.x]=selected}dirty=true;if(onlineChannel)onlineChannel.send({type:'broadcast',event:'block',payload:{x:c.x,y:c.y,value:world[c.y][c.x]}})});
+canvas.addEventListener('pointerdown',async e=>{let c=cellAt(e);if(c.x<0||c.x>=W||c.y<0||c.y>=H)return;if(world[c.y][c.x]!==null){world[c.y][c.x]=null}else if(creative){world[c.y][c.x]=selected}else{return}dirty=true;const value=world[c.y][c.x];if(onlineChannel&&roomCode){const {error}=await supabaseClient.rpc('set_flatcraft_room_block',{p_room_code:roomCode,p_x:c.x,p_y:c.y,p_block_id:value});if(error){console.error('FlatCraft block save error:',error);document.getElementById('roomStatus').textContent='Не удалось сохранить блок: '+error.message}onlineChannel.send({type:'broadcast',event:'block',payload:{x:c.x,y:c.y,value}})}});
 function move(){player.x=Math.max(0,Math.min(W*TILE-28,player.x+player.vx));if(!flying){player.vy+=.65;player.y+=player.vy;let gy=ground()-45;if(player.y>gy){player.y=gy;player.vy=0}}else player.y=Math.max(0,Math.min(H*TILE-60,player.y+player.vy));}
 setInterval(move,16);
 function hold(id,v){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();player.vx=v});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>player.vx=0))}
@@ -164,7 +165,7 @@ async function connectRoom(code){
  onlineChannel.on('broadcast',{event:'chat'},({payload})=>{if(payload)addChat(payload.name||'Игрок',payload.message||'')});
  onlineChannel.on('broadcast',{event:'player'},({payload})=>{if(payload&&payload.id!==clientId)remotePlayers[payload.id]=payload});
  onlineChannel.on('presence',{event:'sync'},()=>{const state=onlineChannel.presenceState();remotePlayers={};Object.values(state).flat().forEach(p=>{if(p.id!==clientId)remotePlayers[p.id]=p})});
- onlineChannel.subscribe(async state=>{if(state==='SUBSCRIBED'){status.textContent='🟢 В комнате '+roomCode+'! Поделись кодом с другом.';document.getElementById('roomcode').value=roomCode;await onlineChannel.track({id:clientId,name:'Игрок',x:player.x,y:player.y,skin:skinById().skin,shirt:skinById().shirt});addChat('Система','Ты подключился к комнате '+roomCode)}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){status.textContent='Ошибка подключения. Проверь настройки Realtime проекта.'}});
+ onlineChannel.subscribe(async state=>{if(state==='SUBSCRIBED'){status.textContent='Загружаем мир комнаты '+roomCode+'…';world=baseWorld.map(row=>row.slice());const {data,error}=await supabaseClient.rpc('get_flatcraft_room_blocks',{p_room_code:roomCode});if(error){status.textContent='Ошибка загрузки мира: '+error.message;console.error('FlatCraft room load error:',error);return}for(const b of (data||[])){if(b.x>=0&&b.x<W&&b.y>=0&&b.y<H&&b.block_id>=0&&b.block_id<blocks.length)world[b.y][b.x]=b.block_id}status.textContent='🟢 В комнате '+roomCode+'! Мир загружен. Поделись кодом с другом.';document.getElementById('roomcode').value=roomCode;await onlineChannel.track({id:clientId,name:'Игрок',x:player.x,y:player.y,skin:skinById().skin,shirt:skinById().shirt});addChat('Система','Ты подключился к комнате '+roomCode)}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){status.textContent='Ошибка подключения. Проверь настройки Realtime проекта.'}});
 }
 document.getElementById('createroom').onclick=()=>connectRoom(makeRoomCode());
 document.getElementById('joinroom').onclick=()=>{const code=document.getElementById('roomcode').value.trim();if(code.length<4){alert('Введи код комнаты (минимум 4 символа)');return}connectRoom(code)};
