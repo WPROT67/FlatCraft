@@ -80,16 +80,20 @@ begin
   if p_x < 0 or p_x >= 180 or p_y < 0 or p_y >= 60 then
     raise exception 'INVALID_BLOCK_COORDINATES';
   end if;
-  if p_block_id < 0 or p_block_id >= 24 then
+  if p_block_id is not null and (p_block_id < 0 or p_block_id >= 24) then
     raise exception 'INVALID_BLOCK_ID';
   end if;
   if not exists (select 1 from public.flatcraft_rooms r where r.room_code = upper(p_room_code)) then
     raise exception 'ROOM_NOT_FOUND';
   end if;
-  insert into public.flatcraft_room_blocks(room_code, x, y, block_id, updated_at)
-  values (upper(p_room_code), p_x, p_y, p_block_id, now())
-  on conflict (room_code, x, y)
-  do update set block_id = excluded.block_id, updated_at = now();
+  if p_block_id is null then
+    delete from public.flatcraft_room_blocks b where b.room_code = upper(p_room_code) and b.x = p_x and b.y = p_y;
+  else
+    insert into public.flatcraft_room_blocks(room_code, x, y, block_id, updated_at)
+    values (upper(p_room_code), p_x, p_y, p_block_id, now())
+    on conflict (room_code, x, y)
+    do update set block_id = excluded.block_id, updated_at = now();
+  end if;
 end;
 $$;
 
